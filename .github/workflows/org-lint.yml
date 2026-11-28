@@ -37,12 +37,12 @@ permissions:
 
 jobs:
   lint:
-    uses: nyuchi/.github/.github/workflows/reusable-lint.yml@c7109e22b4f225f9355be6bf3f1ab319cd168f64  # v0.35.0
+    uses: nyuchi/.github/.github/workflows/reusable-lint.yml@66379fec670f810b90e5ac143de6c3f77721660c  # v0.53.0
     with:
       prettier: false
       json-validity: false
   vite-plus:
-    uses: nyuchi/.github/.github/workflows/reusable-vite-plus.yml@c7109e22b4f225f9355be6bf3f1ab319cd168f64  # v0.35.0
+    uses: nyuchi/.github/.github/workflows/reusable-vite-plus.yml@66379fec670f810b90e5ac143de6c3f77721660c  # v0.53.0
 
   # Every pull request names the issue it serves. A closing keyword (Closes,
   # Fixes, Resolves) makes GitHub close the issue when the PR merges into the

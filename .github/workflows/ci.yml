@@ -80,6 +80,15 @@ jobs:
           PY
           done
 
+  dependabot-skip:
+    name: dependabot skip
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Dependabot merges skip the tag and the release
+        run: bash scripts/test-dependabot-skip.sh
+
   secrets:
     name: secret scan
     uses: ./.github/workflows/reusable-gitleaks.yml

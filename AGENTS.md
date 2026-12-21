@@ -142,6 +142,7 @@ yamllint. Locally:
 ```sh
 yamllint -c .yamllint.yaml .
 actionlint                                   # binary from rhysd/actionlint releases; CI pins 1.7.12
+bash scripts/test-dependabot-skip.sh
 for f in github-rulesets/*.json; do python3 -m json.tool "$f" >/dev/null || echo "bad: $f"; done
 ```
 

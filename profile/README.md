@@ -21,7 +21,7 @@ and Nyuchi surface is built on it.
 | [`mzizi-site`](https://github.com/mzizi-dev/mzizi-site)               | [mzizi.dev](https://mzizi.dev), which brings the language, the registry and the docs together.                                                                                                                         |
 | [`mzizi-api-gateway`](https://github.com/mzizi-dev/mzizi-api-gateway) | `api.mzizi.dev`, the registry API, as a Rust Cloudflare Worker.                                                                                                                                                        |
 | [`mzizi-roadmap`](https://github.com/mzizi-dev/mzizi-roadmap)         | The Mzizi roadmap.                                                                                                                                                                                                     |
-| [`packages-npm`](https://github.com/mzizi-dev/packages-npm)           | Shared, publishable UI packages: Nyuchi's implementation of the Mzizi architecture.                                                                                                                                    |
+| [`bundu-sdk`](https://github.com/mzizi-dev/bundu-sdk)                 | Bundu SDK: shared UI, server, identity and implementation skills, built on the Mzizi architecture.                                                                                                                     |
 
 ## The design system in brief
 

@@ -269,9 +269,9 @@ As of 2026-09-11 this repo publishes three:
 | `reusable-gitleaks.yml`      | Secret scan                              | Runs the MIT binary directly, **not** `gitleaks/gitleaks-action`, which requires a paid licence for org repos. Defaults to gitleaks 8.21.2 — the version every repo already runs, so adoption changes no behaviour |
 | `reusable-pr-title-lint.yml` | Conventional Commits on the PR title     | `amannn/action-semantic-pull-request` pinned by commit SHA                                                                                                                                                         |
 
-**Third-party actions are pinned by commit SHA, not tag.** A tag can be moved
-to point at different code; a SHA cannot. `actions/*` are first-party GitHub
-and stay on major tags. The pinned SHAs and what they resolved to on
+**Every action is pinned by commit SHA, not tag.** A tag can be moved to point
+at different code; a SHA cannot. `actions/*` were on major tags until
+2026-12-29, when the first weekly sweep flagged them. The third-party SHAs and what they resolved to on
 2026-09-11:
 
 | Action                                | SHA        | Resolves to                                                                                                   |

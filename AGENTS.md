@@ -133,8 +133,8 @@ on the PR title).
   copy shows to contributors.
 - The Conventional Commit type list exists twice, in `CONTRIBUTING.md` and
   `reusable-pr-title-lint.yml`. Change both together.
-- Third-party actions are pinned by commit SHA; first-party `actions/*` stay on
-  major tags. Keep that split when adding or bumping actions.
+- Every action is pinned by commit SHA with its version in a comment, `actions/*`
+  included: the required `scan` check fails a tag. Dependabot raises the pins.
 
 ## Commands
 

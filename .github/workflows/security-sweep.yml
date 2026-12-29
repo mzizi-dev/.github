@@ -11,9 +11,10 @@
 #         reads ordinary responses and never sends an attack.
 #
 # A finding turns the run red, so GitHub mails whoever last changed the
-# schedule; nothing here blocks a merge anywhere. A repo accepts a finding in its own tree
-# (`# nosemgrep: <rule>`, `osv-scanner.toml`), where the diff shows it. ZAP
-# rules that do not apply are in zap/rules.tsv, each with its reason.
+# schedule; nothing here blocks a merge anywhere. What the sweep accepts is
+# written down where a diff shows it: `nosemgrep: <rule>` beside the line in
+# the repo, and in security/ here the advisories and the ZAP rules that do not
+# apply, each with its reason.
 #
 # Private repos are not listed: this repo's token cannot read them, and their
 # results do not belong in a public log.
@@ -31,7 +32,7 @@ on:
     paths:
       - .github/workflows/security-sweep.yml
       - hooks/gitleaks.toml
-      - zap/**
+      - security/**
 
 permissions:
   contents: read
@@ -72,11 +73,11 @@ jobs:
       matrix:
         repo: ${{ fromJSON(needs.repos.outputs.names) }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           path: shared
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/${{ matrix.repo }}
           path: repo
@@ -101,8 +102,8 @@ jobs:
           IMAGE: ghcr.io/google/osv-scanner:v2.8.1@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612
         run: |
           # --allow-no-lockfiles: a repo with none is clean, not an error.
-          docker run --rm -v "$PWD/repo:/repo:ro" "$IMAGE" \
-            scan source --recursive --allow-no-lockfiles /repo
+          docker run --rm -v "$PWD/repo:/repo:ro" -v "$PWD/shared/security:/security:ro" "$IMAGE" \
+            scan source --recursive --allow-no-lockfiles --config /security/osv-scanner.toml /repo
 
       - name: Security patterns, in every file
         id: patterns
@@ -118,9 +119,12 @@ jobs:
           for own in .semgrep.yml .semgrep.yaml .semgrep; do
             if [ -e "repo/$own" ]; then configs+=(--config "$own"); fi
           done
+          # WARNING and ERROR. The INFO rules flag ordinary code, such as a
+          # program that reads its own arguments.
           docker run --rm -v "$PWD/repo:/src" -w /src \
             -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src \
-            "$IMAGE" semgrep scan --metrics=off --disable-version-check --error "${configs[@]}" .
+            "$IMAGE" semgrep scan --metrics=off --disable-version-check --error \
+            --severity WARNING --severity ERROR "${configs[@]}" .
 
       - name: Result
         if: always()
@@ -163,17 +167,18 @@ jobs:
     env:
       IMAGE: ghcr.io/zaproxy/zaproxy:2.16.1@sha256:7840969c7c9fead565bf9734b12f49f6886db90b1d35b1f74d79710bbd081dab
       SCAN: ${{ matrix.scan }}
+      RULES: ${{ matrix.scan == 'api' && 'api' || 'sites' }}
       TARGET: ${{ matrix.target }}
       NAME: ${{ matrix.name }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
       - name: OWASP ZAP, passive
         run: |
           set -euo pipefail
           mkdir work
-          cp zap/rules.tsv work/
+          cp "security/zap-$RULES.tsv" work/rules.tsv
           chmod 777 work
           # -S keeps the API scan passive too; the baseline scan always is.
           case "$SCAN" in

@@ -1,0 +1,10 @@
+# ZAP rules that do not apply to the web pages: rule id, IGNORE, why.
+10015	IGNORE	(cache headers: every page is public)
+10023	IGNORE	(the docs pages show error text as examples)
+10027	IGNORE	(comments in shipped scripts: the source is public)
+10049	IGNORE	(cache headers: every page is public)
+10099	IGNORE	(the component pages show source code on purpose)
+10109	IGNORE	(information only: the page uses scripts)
+10116	IGNORE	(about the scanner itself: its version is pinned here)
+90004	IGNORE	(cross-origin isolation: the pages hold no secret to isolate)
+90003	IGNORE	(subresource integrity: the only outside files are Google Fonts stylesheets, which differ per browser)

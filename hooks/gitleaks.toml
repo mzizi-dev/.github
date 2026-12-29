@@ -13,3 +13,9 @@ regexes = [
   '''uses:\s*[\w./-]+@[0-9a-f]{40}\b''',
   '''"(ref|tokensRef|identityRef)":\s*"[0-9a-f]{40}"''',
 ]
+
+[[allowlists]]
+description = "A placeholder key (counting digits and letters) in a test, bundu-sdk"
+condition = "AND"
+paths = ['''^packages/bundu-server/src/seal\.test\.ts$''']
+regexes = ['''0123456789abcdef0123456789abcdef''']

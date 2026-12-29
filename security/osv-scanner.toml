@@ -1,0 +1,8 @@
+# Advisories the weekly sweep accepts, for every repo. As with AUDIT_ALLOW_GHSAS
+# in nyuchi/.github, a waiver lives at the org, never in the repo it excuses.
+# Each one says why and ends by itself on a date.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+ignoreUntil = 2027-03-31
+reason = "chrono is no longer maintained. It is not a flaw, there is no fixed version, and it comes in through other crates."

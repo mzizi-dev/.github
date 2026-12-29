@@ -1,0 +1,30 @@
+# Commit-time security hooks, shared by every mzizi-dev repo (#18).
+#
+# A repo calls them from its own .pre-commit-config.yaml:
+#
+#   repos:
+#     - repo: https://github.com/mzizi-dev/.github
+#       rev: <release tag of this repo>
+#       hooks:
+#         - id: secrets
+#         - id: semgrep
+#
+# and each clone turns them on once with `pre-commit install`. They look only
+# at what is about to be committed. CI runs the same scans on every pull
+# request, so a machine that cannot run a hook (offline, no uv or Docker) gets
+# a warning and the commit goes through.
+
+- id: secrets
+  name: no secrets in the commit (gitleaks)
+  entry: hooks/secrets.sh
+  language: script
+  pass_filenames: false
+  stages: [pre-commit]
+
+- id: semgrep
+  name: no new security findings (Semgrep)
+  entry: hooks/semgrep.sh
+  language: script
+  types_or: [javascript, jsx, ts, tsx, python, rust, shell, yaml, json, dockerfile, html]
+  require_serial: true
+  stages: [pre-commit]

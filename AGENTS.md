@@ -94,6 +94,8 @@ relevant section before changing anything it describes.
 | `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SUPPORT.md` | GitHub community-health fallback for any repo that lacks its own copy (only `mzizi-registry` ships its own today)                               |
 | `.github/workflows/reusable-*.yml`                                                                                                  | Opt-in, via `on: workflow_call`                                                                                                                 |
 | `.github/workflows/org-lint.yml`                                                                                                    | Named in the org ruleset's "Require workflows to pass" rule, so it runs on **every PR in every org repo**                                       |
+| `.pre-commit-hooks.yaml`, `hooks/`                                                                                                  | Commit-time gitleaks and Semgrep. A repo names this repo and a release tag in its `.pre-commit-config.yaml`                                     |
+| `.github/workflows/security-sweep.yml`                                                                                              | Runs here, weekly, over every public repo and the live sites; needs nothing in the repos                                                        |
 | `workflow-templates/lint.yml` + `.properties.json`                                                                                  | Org starter workflow offered in each repo's Actions tab                                                                                         |
 | `CODEOWNERS.example`, `dependabot.example.yml`                                                                                      | Templates to copy. CODEOWNERS and Dependabot have no org fallback; `.github/CODEOWNERS` and `.github/dependabot.yml` here govern this repo only |
 | `github-rulesets/*.json`                                                                                                            | Proposals applied by hand with `gh api --input`; not applied automatically                                                                      |
@@ -112,8 +114,10 @@ jobs:
 
 `reusable-rust-ci.yml` (fmt/clippy/test plus an optional cross-target check,
 needed for the WASM repos `mzizi-console` and `mzizi-api-gateway`),
-`reusable-gitleaks.yml` (runs the MIT gitleaks binary, not the paid action) and
-`reusable-pr-title-lint.yml` (Conventional Commits on the PR title).
+`reusable-gitleaks.yml` (runs the MIT gitleaks binary, not the paid action),
+`reusable-dependencies.yml` (a pull request may not add a dependency with a known
+high or critical advisory) and `reusable-pr-title-lint.yml` (Conventional Commits
+on the PR title).
 
 ## What ripples out when you change things here
 
@@ -129,8 +133,8 @@ needed for the WASM repos `mzizi-console` and `mzizi-api-gateway`),
   copy shows to contributors.
 - The Conventional Commit type list exists twice, in `CONTRIBUTING.md` and
   `reusable-pr-title-lint.yml`. Change both together.
-- Third-party actions are pinned by commit SHA; first-party `actions/*` stay on
-  major tags. Keep that split when adding or bumping actions.
+- Every action is pinned by commit SHA with its version in a comment, `actions/*`
+  included: the required `scan` check fails a tag. Dependabot raises the pins.
 
 ## Commands
 
@@ -143,6 +147,7 @@ yamllint. Locally:
 yamllint -c .yamllint.yaml .
 actionlint                                   # binary from rhysd/actionlint releases; CI pins 1.7.12
 bash scripts/test-dependabot-skip.sh
+bash hooks/test-hooks.sh                    # SKIP_SEMGREP=1 without network
 for f in github-rulesets/*.json; do python3 -m json.tool "$f" >/dev/null || echo "bad: $f"; done
 ```
 
@@ -181,8 +186,11 @@ The lint configs at the root (`.yamllint.yaml`, `.markdownlint.jsonc`,
 ## Checks that gate every pull request
 
 - `org-lint.yml` in this repo is required on every PR in the org.
-- The enterprise rulesets also run `nyuchi/.github`'s release version check,
-  dependency review and Semgrep on every PR into `main`.
+- The enterprise rulesets also run `nyuchi/.github`'s release version check
+  and Semgrep on every PR into `main`. Its dependency review last ran here on
+  2026-12-12; until that rule is back, repos with a lockfile call
+  `reusable-dependencies.yml`. The full picture, stage by stage, is in
+  `ORG_STANDARDS.md#security-checks-stage-by-stage`.
 - Every workflow whose check is required must also trigger on `merge_group:`.
 - Never disable or weaken a check to get green; fix the cause or escalate.
 

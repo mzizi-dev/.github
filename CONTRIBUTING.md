@@ -52,6 +52,19 @@ Use a prefix that says who or what is doing the work: `feat/`, `fix/`,
 `docs/`, or `claude/` for agent-authored branches. Branches are deleted on
 merge (`delete_branch_on_merge` is true on all nine repos).
 
+## Security checks at commit time
+
+Repos with code carry a `.pre-commit-config.yaml` that scans what you are about
+to commit for secrets and for risky patterns. Turn it on once per clone:
+
+```sh
+uv tool install pre-commit   # or: pipx install pre-commit, brew install pre-commit
+pre-commit install
+```
+
+The first run downloads the scanners. Offline, they warn and let the commit
+through; the same scans run on every pull request.
+
 ## PR titles — Conventional Commits
 
 The PR title must parse as a Conventional Commit. Allowed types:

@@ -1,0 +1,201 @@
+# Weekly security sweep of the whole org (#18).
+#
+# The checks on a pull request look at what that pull request changes. This
+# looks at everything that is already there, once a week and on demand:
+#
+#   code  every public, unarchived mzizi-dev repo:
+#           gitleaks     the full history, for secrets
+#           OSV-Scanner  every lockfile, for known advisories
+#           Semgrep      every file, with the rules of the required "scan" check
+#   web   the live sites, from outside, with OWASP ZAP. Passive only: ZAP
+#         reads ordinary responses and never sends an attack.
+#
+# A finding turns the run red, so GitHub mails whoever last changed the
+# schedule; nothing here blocks a merge anywhere. What the sweep accepts is
+# written down where a diff shows it: `nosemgrep: <rule>` beside the line in
+# the repo, and in security/ here the advisories and the ZAP rules that do not
+# apply, each with its reason.
+#
+# Private repos are not listed: this repo's token cannot read them, and their
+# results do not belong in a public log.
+#
+# On a pull request that edits the sweep it runs as a rehearsal: it reports
+# what it finds and stays green.
+
+name: Security sweep
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/security-sweep.yml
+      - hooks/gitleaks.toml
+      - security/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-sweep-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REHEARSAL: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  repos:
+    name: list the repos
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      names: ${{ steps.list.outputs.names }}
+    steps:
+      - id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          names=$(gh api "orgs/$OWNER/repos?type=public&per_page=100" \
+            --jq '[.[] | select(.archived or .fork | not) | .name] | sort')
+          echo "$names"
+          echo "names=$names" >> "$GITHUB_OUTPUT"
+
+  code:
+    name: code (${{ matrix.repo }})
+    needs: repos
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        repo: ${{ fromJSON(needs.repos.outputs.names) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          path: shared
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/${{ matrix.repo }}
+          path: repo
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Secrets, in the whole history
+        id: secrets
+        continue-on-error: true
+        env:
+          IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+        run: |
+          docker run --rm -v "$PWD/repo:/repo:ro" -v "$PWD/shared/hooks:/hooks:ro" \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            "$IMAGE" git /repo --config /hooks/gitleaks.toml --redact --no-banner --verbose
+
+      - name: Known advisories, in every lockfile
+        id: advisories
+        if: always()
+        continue-on-error: true
+        env:
+          IMAGE: ghcr.io/google/osv-scanner:v2.8.1@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612
+        run: |
+          # --allow-no-lockfiles: a repo with none is clean, not an error.
+          docker run --rm -v "$PWD/repo:/repo:ro" -v "$PWD/shared/security:/security:ro" "$IMAGE" \
+            scan source --recursive --allow-no-lockfiles --config /security/osv-scanner.toml /repo
+
+      - name: Security patterns, in every file
+        id: patterns
+        if: always()
+        continue-on-error: true
+        env:
+          IMAGE: semgrep/semgrep:1.179.0@sha256:93963d9295a366f59e4850127b1550400ee7b388f04fe144e4a1f6325d96e01b
+          RULES: p/typescript p/javascript p/react p/python p/rust p/secrets p/owasp-top-ten
+        run: |
+          set -euo pipefail
+          configs=()
+          for rule in $RULES; do configs+=(--config "$rule"); done
+          for own in .semgrep.yml .semgrep.yaml .semgrep; do
+            if [ -e "repo/$own" ]; then configs+=(--config "$own"); fi
+          done
+          # WARNING and ERROR. The INFO rules flag ordinary code, such as a
+          # program that reads its own arguments.
+          docker run --rm -v "$PWD/repo:/src" -w /src \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src \
+            "$IMAGE" semgrep scan --metrics=off --disable-version-check --error \
+            --severity WARNING --severity ERROR "${configs[@]}" .
+
+      - name: Result
+        if: always()
+        env:
+          REPO: ${{ matrix.repo }}
+          SECRETS: ${{ steps.secrets.outcome }}
+          ADVISORIES: ${{ steps.advisories.outcome }}
+          PATTERNS: ${{ steps.patterns.outcome }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### $REPO"
+            echo ""
+            echo "| Scan | Result |"
+            echo "| --- | --- |"
+            echo "| Secrets (gitleaks) | $SECRETS |"
+            echo "| Advisories (OSV-Scanner) | $ADVISORIES |"
+            echo "| Patterns (Semgrep) | $PATTERNS |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$SECRETS$ADVISORIES$PATTERNS" = successsuccesssuccess ]; then exit 0; fi
+          if [ "$REHEARSAL" = true ]; then
+            echo "::warning title=$REPO::Findings: secrets $SECRETS, advisories $ADVISORIES, patterns $PATTERNS."
+            exit 0
+          fi
+          echo "::error title=$REPO::Findings: secrets $SECRETS, advisories $ADVISORIES, patterns $PATTERNS. See the steps above."
+          exit 1
+
+  web:
+    name: web (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: mzizi.dev, scan: baseline, target: "https://mzizi.dev"}
+          - {name: beta.mzizi.dev, scan: baseline, target: "https://beta.mzizi.dev"}
+          - {name: app.mzizi.dev, scan: baseline, target: "https://app.mzizi.dev"}
+          - {name: api.mzizi.dev, scan: api, target: "https://api.mzizi.dev/openapi"}
+    env:
+      IMAGE: ghcr.io/zaproxy/zaproxy:2.16.1@sha256:7840969c7c9fead565bf9734b12f49f6886db90b1d35b1f74d79710bbd081dab
+      SCAN: ${{ matrix.scan }}
+      RULES: ${{ matrix.scan == 'api' && 'api' || 'sites' }}
+      TARGET: ${{ matrix.target }}
+      NAME: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: OWASP ZAP, passive
+        run: |
+          set -euo pipefail
+          mkdir work
+          cp "security/zap-$RULES.tsv" work/rules.tsv
+          chmod 777 work
+          # -S keeps the API scan passive too; the baseline scan always is.
+          # -m caps the crawl and -T the reading of what it fetched, in minutes:
+          # the pages come from a few templates, so the first ones tell the rest.
+          case "$SCAN" in
+            api) cmd=(zap-api-scan.py -S -f openapi) ;;
+            *) cmd=(zap-baseline.py -m 1 -T 6) ;;
+          esac
+          rc=0
+          docker run --rm -v "$PWD/work:/zap/wrk:rw" "$IMAGE" \
+            "${cmd[@]}" -t "$TARGET" -c rules.tsv -w report.md || rc=$?
+          if [ -s work/report.md ]; then cat work/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+          # 0 clean, 1 a FAIL rule, 2 a WARN rule, 3 the scan itself broke.
+          if [ "$rc" -eq 0 ]; then exit 0; fi
+          if [ "$REHEARSAL" = true ]; then
+            echo "::warning title=$NAME::ZAP ended with code $rc; see the log."
+            exit 0
+          fi
+          echo "::error title=$NAME::ZAP ended with code $rc (1 or 2: findings, 3: the scan broke). See the log."
+          exit 1

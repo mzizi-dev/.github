@@ -1,0 +1,7 @@
+# ZAP rules that do not apply to api.mzizi.dev: rule id, IGNORE, why.
+10049	IGNORE	(cache headers: every answer is public)
+10098	IGNORE	(open cross-origin access: a public, read-only API that apps call from the browser)
+10099	IGNORE	(the components are source code, and the API serves them)
+10116	IGNORE	(about the scanner itself: its version is pinned here)
+100000	IGNORE	(/v1/ui/{name}/versions answers 503 by design: the console owns version history)
+100001	IGNORE	(/v1/brand/marks serves pictures by design)

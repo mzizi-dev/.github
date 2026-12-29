@@ -1,0 +1,70 @@
+# Reusable workflow: a pull request may not add a dependency with a known
+# high or critical advisory.
+#
+#   jobs:
+#     dependencies:
+#       uses: mzizi-dev/.github/.github/workflows/reusable-dependencies.yml@<sha>  # vX.Y.Z
+#
+# The check publishes as "<caller job> / new dependencies".
+#
+# It compares the dependency graph of the base and the head (npm, pnpm, Cargo,
+# pip and the other ecosystems GitHub reads), so it judges only what the pull
+# request brings in. An advisory published overnight against a package already
+# on main does not turn unrelated pull requests red: Dependabot and the weekly
+# security-sweep.yml report those.
+#
+# The enterprise ruleset used to run nyuchi/.github's dependency-review.yml on
+# every pull request; its last run here was on 2026-12-12 (#18). If that rule
+# is switched back on, the callers of this file can drop it.
+
+name: Reusable / Dependencies
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: new dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Resolve the range to compare
+        id: range
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          MG_BASE: ${{ github.event.merge_group.base_sha }}
+          MG_HEAD: ${{ github.event.merge_group.head_sha }}
+        run: |
+          set -euo pipefail
+          case "$EVENT" in
+            pull_request) base=$PR_BASE head=$PR_HEAD ;;
+            merge_group) base=$MG_BASE head=$MG_HEAD ;;
+            *)
+              echo "Nothing to compare on '$EVENT'."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+              ;;
+          esac
+          for sha in "$base" "$head"; do
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Unexpected commit id '$sha'."; exit 1; }
+          done
+          { echo "base=$base"; echo "head=$head"; echo "skip=false"; } >> "$GITHUB_OUTPUT"
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec  # v5.0.1
+        if: steps.range.outputs.skip == 'false'
+        with:
+          base-ref: ${{ steps.range.outputs.base }}
+          head-ref: ${{ steps.range.outputs.head }}
+          fail-on-severity: high
+          fail-on-scopes: runtime, development
+          comment-summary-in-pr: never
+          # Vite+ installs its own core under the name "vite" at 1.x, which
+          # these five advisories for real vite 1.x match by mistake. The same
+          # list, for the same reason, is in nyuchi/.github dependency-review.yml.
+          allow-ghsas: >-
+            GHSA-mv48-hcvh-8jj8, GHSA-353f-5xf4-qw67, GHSA-587h-7wmj-h5pm,
+            GHSA-fx2h-pf6j-xcff, GHSA-c27g-q93r-2cwf

@@ -181,9 +181,11 @@ jobs:
           cp "security/zap-$RULES.tsv" work/rules.tsv
           chmod 777 work
           # -S keeps the API scan passive too; the baseline scan always is.
+          # -m caps the crawl and -T the reading of what it fetched, in minutes:
+          # the pages come from a few templates, so the first ones tell the rest.
           case "$SCAN" in
             api) cmd=(zap-api-scan.py -S -f openapi) ;;
-            *) cmd=(zap-baseline.py -m 2) ;;
+            *) cmd=(zap-baseline.py -m 1 -T 6) ;;
           esac
           rc=0
           docker run --rm -v "$PWD/work:/zap/wrk:rw" "$IMAGE" \

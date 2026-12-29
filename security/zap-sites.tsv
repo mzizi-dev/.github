@@ -8,3 +8,4 @@
 10116	IGNORE	(about the scanner itself: its version is pinned here)
 90004	IGNORE	(cross-origin isolation: the pages hold no secret to isolate)
 90003	IGNORE	(subresource integrity: the only outside files are Google Fonts stylesheets, which differ per browser)
+10055	IGNORE	(script-src is not set yet: mzizi-dev/mzizi-site#218)

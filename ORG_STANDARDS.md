@@ -317,6 +317,30 @@ forking is the honest option rather than the lazy one.
 
 ---
 
+## Security checks, stage by stage
+
+Verified 2026-12-29 across the nine repos of #18.
+
+| Stage        | What runs                                                               | Where it lives                                                          |
+| ------------ | ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Editor       | Semgrep, linter and language extensions recommended                     | `.vscode/extensions.json` in each repo with code                        |
+| Commit       | gitleaks and Semgrep on the staged files                                | `.pre-commit-hooks.yaml` and `hooks/` here; a short config in each repo |
+| Push         | GitHub push protection refuses a known secret                           | Repo security settings, on in all nine                                  |
+| Pull request | Semgrep on what changed (the `scan` check)                              | Enterprise ruleset, `nyuchi/.github` `reusable-semgrep.yml`             |
+| Pull request | CodeQL on the repo's languages                                          | CodeQL default setup, on in all nine                                    |
+| Pull request | No new dependency with a high or critical advisory (`new dependencies`) | `reusable-dependencies.yml` here, called by repos with a lockfile       |
+| Every week   | Whole history, every lockfile and every file of every public repo       | `security-sweep.yml` here                                               |
+| Every week   | OWASP ZAP, passive, against the live sites and the API                  | `security-sweep.yml` here                                               |
+| All the time | Dependabot alerts and security updates                                  | Repo security settings, on in all nine                                  |
+
+There is no staging environment in this org (owner decision, 2026-11-23), so
+the outside scan reads the live addresses and stays passive: it never sends an
+attack. `mzizi-roadmap` and `mzizi-benchmarks` hold documents and results, no
+application and no lockfile, so the editor, commit and dependency rows do not
+apply to them.
+
+---
+
 ## Branch protection and rulesets
 
 **Corrected 2026-09-12. Enforcement now exists.** This section previously said
@@ -504,12 +528,9 @@ enabled merge method. The org is now squash-only, through a merge queue
 `allowed_merge_methods` to `["merge"]` — would now do the opposite of the right
 thing; `github-rulesets/org-wide-main-protection.json` now allows `["squash"]`.
 
-**5. Secret scanning and push protection are off on six of eight public
-repos**, including `mzizi` itself. Push protection stops a secret reaching
-the remote; the `gitleaks` CI job only catches what is already committed.
-They are complements. `mzizi` and `mzizi-console` currently have the CI half
-alone; `mzizi-site`, `mzizi-docs`, `mzizi-roadmap` and `.github` have
-neither. Dependabot security updates are off everywhere.
+**5. ~~Secret scanning and push protection are off on six of eight public
+repos.~~ Resolved.** Read on 2026-12-29: secret scanning, push protection and
+Dependabot security updates are on in all nine repos of #18.
 
 **6. No repo calls the reusable workflows in this repo.** Deliberate for this
 pass — publishing and adopting in one change would mean nine repos moving

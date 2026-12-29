@@ -89,6 +89,20 @@ jobs:
       - name: Dependabot merges skip the tag and the release
         run: bash scripts/test-dependabot-skip.sh
 
+  hooks:
+    name: commit hooks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The shared hooks stop a secret and a finding, and pass clean code
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet --break-system-packages uv==0.14.0
+          bash hooks/test-hooks.sh
+
   secrets:
     name: secret scan
     uses: ./.github/workflows/reusable-gitleaks.yml

@@ -1,0 +1,15 @@
+# gitleaks rules for the shared hooks and the weekly sweep: gitleaks' own
+# defaults, minus commit hashes, which this org writes down on purpose
+# (pinned actions, registry pins) and which some rules read as tokens.
+title = "mzizi-dev"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "A pinned commit: uses: owner/action@<sha>, or a registry-ref.json pin"
+regexTarget = "line"
+regexes = [
+  '''uses:\s*[\w./-]+@[0-9a-f]{40}\b''',
+  '''"(ref|tokensRef|identityRef)":\s*"[0-9a-f]{40}"''',
+]

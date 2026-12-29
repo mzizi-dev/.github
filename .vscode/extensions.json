@@ -1,0 +1,8 @@
+{
+  "recommendations": [
+    "github.vscode-github-actions",
+    "timonwong.shellcheck",
+    "DavidAnson.vscode-markdownlint",
+    "Semgrep.semgrep"
+  ]
+}

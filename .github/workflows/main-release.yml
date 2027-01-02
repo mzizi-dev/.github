@@ -181,7 +181,7 @@ jobs:
       - name: Compute the next version
         id: v
         if: steps.gate.outputs.skip != 'true' && steps.dependabot.outputs.skip != 'true'
-        uses: nyuchi/.github/.github/actions/next-version@4e0716aea6f9382aa6048b834078f69f03812911  # v0.60.0
+        uses: nyuchi/.github/.github/actions/next-version@2aa306a81eb78a689ea816d1f99540a784facbb4  # v0.60.1
         with:
           channel: main
           bump: ${{ inputs.bump || '' }}

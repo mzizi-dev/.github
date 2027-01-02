@@ -50,7 +50,7 @@ permissions:
 
 jobs:
   lint:
-    uses: nyuchi/.github/.github/workflows/reusable-lint.yml@4798f89c8b7e94cd8d724fd9e46486fd67ce9f68  # v0.60.10
+    uses: nyuchi/.github/.github/workflows/reusable-lint.yml@4e403e248e2057ccd6d19204fb78abf293c89245  # v0.60.11
     with:
       prettier: false
       json-validity: false
@@ -58,7 +58,7 @@ jobs:
         ${{ !(github.event_name == 'pull_request' && github.event.repository.private &&
         contains(fromJSON('["1245701000"]'), github.repository_id)) }}
   vite-plus:
-    uses: nyuchi/.github/.github/workflows/reusable-vite-plus.yml@4798f89c8b7e94cd8d724fd9e46486fd67ce9f68  # v0.60.10
+    uses: nyuchi/.github/.github/workflows/reusable-vite-plus.yml@4e403e248e2057ccd6d19204fb78abf293c89245  # v0.60.11
     with:
       enabled: >-
         ${{ !(github.event_name == 'pull_request' && github.event.repository.private &&

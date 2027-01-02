@@ -129,6 +129,9 @@ on the PR title).
 - `org-lint.yml` runs on every PR org-wide; a broken edit blocks every repo.
   It calls `nyuchi/.github`'s `reusable-lint.yml` and `reusable-vite-plus.yml`
   (prettier and JSON validity are switched off; `vite-plus / fmt` replaces them).
+  In the private repos it lists by id, both run only in the merge queue: on a
+  pull request their jobs report as skipped. List a repo there only when its
+  default branch has a merge queue.
 - Edits to the community-health files change what every repo without its own
   copy shows to contributors.
 - The Conventional Commit type list exists twice, in `CONTRIBUTING.md` and

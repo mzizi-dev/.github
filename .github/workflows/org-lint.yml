@@ -17,6 +17,19 @@
 # full order is the MIGRATION section of
 # nyuchi/.github/.github/workflows/reusable-vite-plus.yml.
 #
+# LINT ONCE PER CHANGE, IN PRIVATE REPOS WITH A MERGE QUEUE (#94)
+#
+# A private repo pays a full minute for each of these jobs, on every push. So
+# where a merge queue runs them before a change lands, the pull request skips
+# them: each job still reports, as skipped, which satisfies a required check.
+# Nothing merges through the queue without the full lint.
+#
+# The repos are listed by id, in both `enabled` inputs below (keep the two the
+# same). `gh api repositories/<id> --jq .full_name` says which one an id is.
+# Add a repo ONLY when its default branch has a merge queue: without one,
+# nothing would ever lint it. A repo that turns public is linted on pull
+# requests again by itself, because its runs are free.
+#
 # A repo's own .prettierrc, .prettierignore, .markdownlint.jsonc,
 # .yamllint.yaml and .oxfmtrc.json at its root always win. Where one is
 # missing, the reusable workflows fall back to the canonical copy in
@@ -41,8 +54,15 @@ jobs:
     with:
       prettier: false
       json-validity: false
+      enabled: >-
+        ${{ !(github.event_name == 'pull_request' && github.event.repository.private &&
+        contains(fromJSON('["1245701000"]'), github.repository_id)) }}
   vite-plus:
     uses: nyuchi/.github/.github/workflows/reusable-vite-plus.yml@4e403e248e2057ccd6d19204fb78abf293c89245  # v0.60.11
+    with:
+      enabled: >-
+        ${{ !(github.event_name == 'pull_request' && github.event.repository.private &&
+        contains(fromJSON('["1245701000"]'), github.repository_id)) }}
 
   # Every pull request names the issue it serves. A closing keyword (Closes,
   # Fixes, Resolves) makes GitHub close the issue when the PR merges into the

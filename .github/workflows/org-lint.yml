@@ -42,7 +42,7 @@ jobs:
       prettier: false
       json-validity: false
   vite-plus:
-    uses: nyuchi/.github/.github/workflows/reusable-vite-plus.yml@4e0716aea6f9382aa6048b834078f69f03812911  # v0.60.0
+    uses: nyuchi/.github/.github/workflows/reusable-vite-plus.yml@2aa306a81eb78a689ea816d1f99540a784facbb4  # v0.60.1
 
   # Every pull request names the issue it serves. A closing keyword (Closes,
   # Fixes, Resolves) makes GitHub close the issue when the PR merges into the
